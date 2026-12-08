@@ -1,5 +1,8 @@
 #include "Common.h"
 
+#include <Windows.h>
+#include <string>
+
 // ==============================
 // エントリーポイント
 // ==============================
@@ -14,9 +17,18 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
     Graphics::Init();
     SetDrawScreen(DX_SCREEN_BACK);
 
+    World world;
     int prevTime = GetNowCount();// フレーム制御用
-    Player player;
+    Player player(world);
     Map map;
+
+    MovementSystem movementSystem;
+    isGroundSystem isgroundSystem;
+    PlayerTimerSystem playerTimerSystem;
+    PlayerMovementSystem playerMovementSystem;
+    CollisionSystem collisionSystem;
+    RenderSystem renderSystem;
+
     // ==============================
     // メインループ
     // ==============================
@@ -35,7 +47,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
         // --------------------------
         // GetHitKeyStateAll などをここに置く予定
         Input::Update();
-
+        movementSystem.Update(world);
 
         // --------------------------
         // 更新（Update）
@@ -43,13 +55,24 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
         // プレイヤー更新
         // 当たり判定
         // 状態遷移
-        player.Update(map);
+        // 
+        isgroundSystem.isGround(map, world);
+        collisionSystem.Update(map, world);
+        playerTimerSystem.Update(world);
+        playerMovementSystem.Update(map, world);
+        
+       // player.Update(map, world);
+
+
+
 
         // --------------------------
         // 描画（Draw）
         // --------------------------
-        player.DrawPlayer();
+        renderSystem.Update(world);
         map.DrawMap();
+
+
         DrawString(20, 20, "Game Loop Running", GetColor(255, 255, 255));
 
         Graphics::End();

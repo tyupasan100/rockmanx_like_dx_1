@@ -1,0 +1,63 @@
+
+-----------1---------------
+Ecs.hはてな集
+---------------------------
+
+virtual の意味
+~IComponetPool()　のチルダの意味
+default　とは何か
+template<typename T>　の意味
+class ComponentPool : public IComponetPool　の構文の意味
+constexpr　の意
+using　の意
+const T& componet　なぜ＆をつけるのか（＆ってなんだっけ
+std::unordered_map<
+		std::type_index,
+		std::unique_ptr<IComponetPool>
+	>pools; の構文の意
+
+class World nonakami
+ato key board no hairetuga hennninayttyaimasita
+
+--------------解答-------------------
+
+
+virtual は、派生クラスで上書きした関数を、基底クラスのポインタや参照から呼び出せるようにする仕組みです。
+
+~ は、C++ではデストラクタを表します。
+デストラクタは、オブジェクトが破棄されるときに呼び出される特殊な関数です。
+
+これはテンプレートです。型を後から指定できるようにする仕組みです。
+
+継承
+
+コンパイル時に値を確定できることを示す指定子です
+
+今回のコードでは型に別名を付けるために使っています。
+
+helth や tronsform等のkeyとそれに対応するコンポーネントの内容を記録しているマップ
+
+指定した型のコンポーネントプールを取得する関数です。
+すでにエンティティは指定し済み、その後その中のhelthやtransform等を取得している
+見つからなかったらいったん作って送る、その後あるかないかの判定はComponentPool側で判定
+static_cast<ComponentPool<T>*>(...)は<ComponentPool<T>*>という型で...という内容を変えるみたいな
+
+キーボードが変になったらwindows + spase
+
+------------2------------------
+
+デバッグ画面に文章を出したいとき
+まとめてコメントアウト
+
+-----------A_2-----------------
+
+#include <Windows.h>
+#include <cstdio>
+
+float x = 100.0f;
+char buffer[256];
+sprintf_s(buffer, "Player X: %.2f\n", x);
+OutputDebugStringA(buffer);
+
+ctrl + k > ctrl + c
+----------3------------------

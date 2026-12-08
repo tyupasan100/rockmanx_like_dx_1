@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -109,6 +109,7 @@
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>$(ProjectDir)heder;$(ProjectDir)external\DXLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -140,6 +141,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Map.cpp" />
     <ClCompile Include="src\Player.cpp" />
+    <ClCompile Include="src\Systems.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="docs\design.md" />
@@ -148,10 +150,17 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="heder\Common.h" />
+    <ClInclude Include="heder\Components.h" />
+    <ClInclude Include="heder\ECS.h" />
+    <ClInclude Include="heder\Entity.h" />
     <ClInclude Include="heder\Graphics.h" />
     <ClInclude Include="heder\Input.h" />
     <ClInclude Include="heder\Map.h" />
     <ClInclude Include="heder\Player.h" />
+    <ClInclude Include="heder\Systems.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="docs\memo.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

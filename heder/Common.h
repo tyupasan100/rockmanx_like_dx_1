@@ -117,3 +117,7 @@ enum class TileType
 #include "Graphics.h"
 #include "Input.h"
 #include "Map.h"
+#include "ECS.h"
+#include "Systems.h"
+#include "Components.h"
+#include "Entity.h"

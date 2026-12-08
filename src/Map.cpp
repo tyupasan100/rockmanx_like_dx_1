@@ -12,6 +12,9 @@ Map::Map()
     for (int x = 0; x < MAP_W; ++x)
         tiles[MAP_H - 3][x] = TileType::Block;
 
+    tiles[MAP_H - 8][7] = TileType::Block;
+    tiles[MAP_H - 7][6] = TileType::Block;
+    tiles[MAP_H - 8][5] = TileType::Block;
     tiles[MAP_H - 9][4] = TileType::Block;
     tiles[MAP_H - 9][3] = TileType::Block;
 
