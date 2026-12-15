@@ -10,6 +10,8 @@
 struct IComponentPool
 {
 	virtual ~IComponentPool() = default;
+
+	virtual void Remove(Entity entity) = 0;
 };
 
 template<typename T>
@@ -24,7 +26,7 @@ public:
 		data[entity] = component;
 	}
 
-	void Remove(Entity entity)
+	void Remove(Entity entity) override
 	{
 		data.erase(entity);
 	}
@@ -109,5 +111,13 @@ public:
 	void RemoveComponent(Entity entity)
 	{
 		GetPool<T>().Remove(entity);
+	}
+
+	void DestroyEntity(Entity entity)
+	{
+		for (auto& [type, pool] : pools)
+		{
+			pool->Remove(entity);
+		}
 	}
 };

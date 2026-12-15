@@ -41,6 +41,11 @@ constexpr int KEY_DASH = KEY_INPUT_X;
 //player.
 constexpr int PLAYER_HEIGHT = 16;
 constexpr int PLAYER_WIDTH = 16;
+
+//enemy.
+constexpr int ENEMY_HEIGHT = 16;
+constexpr int ENEMY_WIDTH = 16;
+
 //player speed.
 constexpr float RUN_SPEED = 1.0f;
 constexpr float DASH_SPEED = 2.5;
@@ -64,12 +69,17 @@ constexpr int DASH_SNAP_HEIGHT = 4;
 constexpr int NORMAL_SNAP_HEIGHT = 1;
 constexpr int MAX_STEP_HEIGHT = 4;
 constexpr int RESPITE = 2;
+//bullet
+constexpr int BULLET_DAMAGE = 1;
+constexpr int BULLET_LIFETIME = 120;
+constexpr float BULLET_X_SPEED = 2;
+constexpr float BULLET_Y_SPEED = 0;
 
 
 //map.
 constexpr int TILE_SIZE = 16;
-constexpr int MAP_W = SCREEN_WIDTH / TILE_SIZE;
-constexpr int MAP_H = SCREEN_HEIGHT / TILE_SIZE;
+constexpr int MAP_W = SCREEN_WIDTH * 2 / TILE_SIZE;
+constexpr int MAP_H = SCREEN_HEIGHT * 2 / TILE_SIZE;
 
 
 // =======================
@@ -95,10 +105,10 @@ enum class PlayerState
     Wall
 };
 
-enum class Facing 
+enum class Facing
 {
-    Left,
-    Right
+    Left = -1,
+    Right = 1
 };
 
 //map.
@@ -109,15 +119,31 @@ enum class TileType
     SlopeUpRight,
     SlopeUpLeft
 };
+//êwâc.
+enum class Factions
+{
+    Player,
+    Enemy
+};
+
+enum class EnemyState
+{
+    Idle,
+    Move,
+    Attack,
+    Damage,
+    Dead
+};
 
 // =======================
 // é©çÏÉNÉâÉX
 // =======================
+#include "ECS.h"
 #include "Player.h"
 #include "Graphics.h"
 #include "Input.h"
+#include "Camera.h"
 #include "Map.h"
-#include "ECS.h"
 #include "Systems.h"
 #include "Components.h"
 #include "Entity.h"

@@ -136,6 +136,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\Camera.cpp" />
     <ClCompile Include="src\Graphics.cpp" />
     <ClCompile Include="src\Input.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -144,11 +145,13 @@
     <ClCompile Include="src\Systems.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="data\maps\stage01.csv" />
     <None Include="docs\design.md" />
     <None Include="docs\git.md" />
     <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="heder\Camera.h" />
     <ClInclude Include="heder\Common.h" />
     <ClInclude Include="heder\Components.h" />
     <ClInclude Include="heder\ECS.h" />

@@ -10,14 +10,26 @@ Player::Player(World& world)
             100.0f,
             50.0f,
             100.0f,
-            50.0f,
-            false
+            50.0f
         }
     );
 
     world.AddComponent(
         entity,
+        GroundState{}
+    );
+
+    world.AddComponent(
+        entity,
         Velocity{}
+    );
+
+    world.AddComponent(
+        entity,
+        Collider{
+            PLAYER_WIDTH,
+            PLAYER_HEIGHT
+        }
     );
 
     world.AddComponent(
@@ -36,6 +48,19 @@ Player::Player(World& world)
             0
         }
     );
+
+    world.AddComponent(
+        entity,
+        PlayerInput{
+            0,
+            false,
+            false,
+            false,
+            false,
+            false
+        }
+    );
+
 }
 
 Entity Player::GetEntity() const

@@ -1,4 +1,7 @@
 #include "Common.h"
+#include <fstream>
+#include <sstream>
+#include <string>
 
 Map::Map()
 {
@@ -6,42 +9,102 @@ Map::Map()
         for (int x = 0; x < MAP_W; ++x)
             tiles[y][x] = TileType::Air;
 
-    for (int x = 0; x < MAP_W; ++x)
-        tiles[MAP_H - 1][x] = TileType::Block;
-
-    for (int x = 0; x < MAP_W; ++x)
-        tiles[MAP_H - 3][x] = TileType::Block;
-
-    tiles[MAP_H - 8][7] = TileType::Block;
-    tiles[MAP_H - 7][6] = TileType::Block;
-    tiles[MAP_H - 8][5] = TileType::Block;
-    tiles[MAP_H - 9][4] = TileType::Block;
-    tiles[MAP_H - 9][3] = TileType::Block;
-
-    tiles[MAP_H - 4][10] = TileType::Block;
-    tiles[MAP_H - 4][11] = TileType::Block;
-    tiles[MAP_H - 4][12] = TileType::Block;
-    tiles[MAP_H - 5][11] = TileType::Block;
-
-    tiles[MAP_H - 4][9] = TileType::SlopeUpRight;
-    tiles[MAP_H - 5][10] = TileType::SlopeUpRight;
-    tiles[MAP_H - 5][12] = TileType::SlopeUpLeft;
-    tiles[MAP_H - 4][13] = TileType::SlopeUpLeft;
-
-    tiles[MAP_H - 4][17] = TileType::Block;
-    tiles[MAP_H - 5][17] = TileType::Block;
-    tiles[MAP_H - 6][17] = TileType::Block;
-    tiles[MAP_H - 6][18] = TileType::Block;
-    tiles[MAP_H - 8][18] = TileType::Block;
-    tiles[MAP_H - 9][17] = TileType::Block;
-
-    for (int y = 0; y < MAP_H; ++y)
-        tiles[y][0] = TileType::Block;
-
-    for (int y = 3; y < MAP_H; ++y)
-        tiles[y][17] = TileType::Block;
+    if (!LoadMap("data/maps/stage01.csv"))
+    {
+        // 読み込み失敗時の処理
+        OutputDebugStringA("Map Load Error\n");
+    }
 }
 
+bool Map::LoadMap(const char* fileName)
+{
+    std::ifstream file(fileName);
+
+    if (!file.is_open())
+    {
+        return false;
+    }
+
+    // 一時的なマップデータ
+    TileType tempTiles[MAP_H][MAP_W];
+
+    std::string line;
+
+    for (int y = 0; y < MAP_H; ++y)
+    {
+        // 行が不足している場合
+        if (!std::getline(file, line))
+        {
+            return false;
+        }
+
+        std::stringstream ss(line);
+        std::string value;
+
+        for (int x = 0; x < MAP_W; ++x)
+        {
+            // 列が不足している場合
+            if (!std::getline(ss, value, ','))
+            {
+                return false;
+            }
+
+            // 数値変換
+            std::stringstream valueStream(value);
+
+            int tile;
+            char extra;
+
+            if (!(valueStream >> tile))
+            {
+                return false;
+            }
+
+            // 数値以外の余計な文字がないか確認
+            if (valueStream >> extra)
+            {
+                return false;
+            }
+
+            // TileTypeの範囲確認
+            if (tile < 0 || tile > 3)
+            {
+                return false;
+            }
+
+            tempTiles[y][x] = static_cast<TileType>(tile);
+        }
+
+        // 列が多すぎないか確認
+        if (std::getline(ss, value, ','))
+        {
+            return false;
+        }
+    }
+
+    // 余分な行がないか確認
+    if (std::getline(file, line))
+    {
+        return false;
+    }
+
+    // ここまで成功した場合のみ本来のマップに反映
+    for (int y = 0; y < MAP_H; ++y)
+    {
+        for (int x = 0; x < MAP_W; ++x)
+        {
+            tiles[y][x] = tempTiles[y][x];
+        }
+    }
+
+    return true;
+}
+
+bool Map::IsInsideMap(int tx, int ty) const
+{
+    return tx >= 0 && tx < MAP_W &&
+        ty >= 0 && ty < MAP_H;
+}
 
 bool Map::IsBlockAtPixel(int px, int py) const
 {
@@ -56,8 +119,18 @@ bool Map::IsBlockAtPixel(int px, int py) const
 
 int Map::GetGroundY(int px, int py) const
 {
+    if (px < 0 || py < 0)
+    {
+        return -1;
+    }
+
     int tx = px / TILE_SIZE;
     int ty = py / TILE_SIZE;
+
+    if (!IsInsideMap(tx, ty))
+    {
+        return -1;
+    }
 
     TileType t = tiles[ty][tx];
 
@@ -82,8 +155,18 @@ int Map::GetGroundY(int px, int py) const
 
 int Map::GetGroundX(int px, int py) const
 {
+    if (px < 0 || py < 0)
+    {
+        return -1;
+    }
+
     int tx = px / TILE_SIZE;
     int ty = py / TILE_SIZE;
+
+    if (!IsInsideMap(tx, ty))
+    {
+        return -1;
+    }
 
     TileType t = tiles[ty][tx];
 
@@ -106,25 +189,28 @@ int Map::GetGroundX(int px, int py) const
     }
 }
 
-void Map::DrawMap() const
+void Map::DrawMap(Camera& camera) const
 {
     for (int y = 0; y < MAP_H; ++y)
     {
         for (int x = 0; x < MAP_W; ++x)
         {
+            float Ex = camera.WorldToScreenX(x * TILE_SIZE);
+            float Ey = camera.WorldToScreenY(y * TILE_SIZE);
             switch (tiles[y][x])
             {
+            
             case TileType::Block:
-                DrawBox(x * TILE_SIZE, y * TILE_SIZE, (x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE, GetColor(100, 100, 100), TRUE);
+                DrawBox(Ex, Ey, Ex + TILE_SIZE, Ey + TILE_SIZE, GetColor(100, 100, 100), TRUE);
                 break;
 
             case TileType::SlopeUpRight:
                 // 左=低い、右=高い
-                DrawTriangle(x * TILE_SIZE, (y + 1) * TILE_SIZE, (x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE, (x + 1) * TILE_SIZE, y * TILE_SIZE, GetColor(200, 100, 100), TRUE);
+                DrawTriangle(Ex, Ey + TILE_SIZE, Ex + TILE_SIZE, Ey + TILE_SIZE, Ex + TILE_SIZE, Ey, GetColor(200, 100, 100), TRUE);
                 break;
 
             case TileType::SlopeUpLeft:
-                DrawTriangle(x * TILE_SIZE, y * TILE_SIZE, (x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE, x * TILE_SIZE, (y + 1) * TILE_SIZE, GetColor(100, 100, 200), TRUE);
+                DrawTriangle(Ex, Ey, Ex + TILE_SIZE, Ey + TILE_SIZE, Ex, Ey + TILE_SIZE, GetColor(100, 100, 200), TRUE);
                 break;
 
             default:

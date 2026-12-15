@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ECS.h"
+#include "Common.h"
 #include "Components.h"
 
 class MovementSystem
@@ -47,5 +47,31 @@ public:
 class RenderSystem
 {
 public:
+	void Update(World& world, Camera& camera);
+};
+
+class PlayerInputSystem
+{
+public:
 	void Update(World& world);
+};
+
+class PlayerAttackSystem
+{
+public:
+	void Update(World& world);
+};
+
+class BulletSystem
+{
+public:
+	void Update(Map& map, World& world);
+};
+
+class EnemySystem
+{
+public:
+	
+	void Update(Map& map, World& world);
+	Entity SpawnEnemy(World& world, float x, float y);
 };
