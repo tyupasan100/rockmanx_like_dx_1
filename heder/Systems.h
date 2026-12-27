@@ -75,3 +75,10 @@ public:
 	void Update(Map& map, World& world);
 	Entity SpawnEnemy(World& world, float x, float y);
 };
+
+class EnemyAiSystem
+{
+public:
+	
+	void Update(Map& map, World& world);
+};

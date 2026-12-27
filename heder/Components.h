@@ -9,11 +9,6 @@ struct Transform
 	float prevY = 0.0f;
 };
 
-struct GroundState
-{
-	bool isGround;
-};
-
 struct Velocity
 {
 	float vx = 0.0f;
@@ -24,6 +19,18 @@ struct Collider
 {
 	int width;
 	int height;
+};
+
+struct Health
+{
+	int hp = 16;
+	int maxHp = 16;
+};
+
+struct Damageable
+{
+	int invincibleTimer = 0;
+	bool isDead = false;
 };
 
 struct PlayerMovement
@@ -45,6 +52,11 @@ struct PlayerMovement
 	int wallJumpLockTimer;
 	int coyoteTimer;
 	int jumpBufferTimer;
+};
+
+struct PlayerStatus
+{
+
 };
 
 struct PlayerInput
@@ -72,12 +84,20 @@ struct Faction
 
 struct Enemy
 {
-	int hp;
-	int maxHp;
 	int hitDamage;
 
 	EnemyState state;
 
-	int direction = -1;
-	float moveSpeed = 1.0f;
+	int direction;
+	float moveSpeed;
+
+	int attackTimer = 120;
+};
+
+struct CollisionState
+{
+	bool hitRightWall;
+	bool hitLeftWall;
+	bool hitGround;
+	bool hitCeiling;
 };

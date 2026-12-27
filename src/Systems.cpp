@@ -7,9 +7,9 @@ void MovementSystem::Update(World& world)
     for (auto& [entity, transform] : transforms)
     {
         Velocity& velocity = world.GetComponent<Velocity>(entity);
-        if (world.HasComponent<GroundState>(entity)) {
-            GroundState& groundState = world.GetComponent<GroundState>(entity);
-            if (!groundState.isGround) velocity.vy += GRAVITY;
+        if (world.HasComponent<CollisionState>(entity)) {
+            CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
+            if (!collisionState.hitGround) velocity.vy += GRAVITY;
             if (velocity.vy > MAX_FALL_SPEED)velocity.vy = MAX_FALL_SPEED;
         }
             
@@ -23,19 +23,15 @@ void MovementSystem::Update(World& world)
 
 void CollisionSystem::Update(Map& map, World& world)
 {
-    auto& transforms = world.GetPool<Transform>().data;
+    auto& collisionStates = world.GetPool<CollisionState>().data;
 
-    for (auto& [entity, transform] : transforms)
+    for (auto& [entity, collisionState] : collisionStates)
     {
-        if (world.HasComponent<Bullet>(entity))
-            continue;
 
-        Velocity& velocity = world.GetComponent<Velocity>(entity);
-
-        if (world.HasComponent<GroundState>(entity))
-        {
-            world.GetComponent<GroundState>(entity).isGround = false;
-        }
+        collisionState.hitCeiling = false;
+        collisionState.hitGround = false;
+        collisionState.hitRightWall = false;
+        collisionState.hitLeftWall = false;
 
         ResolveCeilingCollision(map, world, entity);
         ResolveGroundCollision(map, world, entity);
@@ -50,6 +46,7 @@ void CollisionSystem::ResolveCeilingCollision(Map& map, World& world, int entity
     Transform& transform = world.GetComponent<Transform>(entity);
     Velocity& velocity = world.GetComponent<Velocity>(entity);
     Collider& collider = world.GetComponent<Collider>(entity);
+    CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
     if (velocity.vy >= 0)return;
 
@@ -64,14 +61,15 @@ void CollisionSystem::ResolveCeilingCollision(Map& map, World& world, int entity
     int tileY = (headY / TILE_SIZE + 1) * TILE_SIZE;
     transform.y = tileY;
     velocity.vy = 0;
+    collisionState.hitCeiling = true;
 }
 
 void CollisionSystem::ResolveGroundCollision(Map& map, World& world, int entity)
 {
     Transform& transform = world.GetComponent<Transform>(entity);
     Velocity& velocity = world.GetComponent<Velocity>(entity);
-    GroundState& groundState = world.GetComponent<GroundState>(entity);
     Collider& collider = world.GetComponent<Collider>(entity);
+    CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
     //落下中のみ.
     if (velocity.vy < 0)return;
@@ -149,7 +147,7 @@ void CollisionSystem::ResolveGroundCollision(Map& map, World& world, int entity)
         {
             transform.y = targetY;
             velocity.vy = 0;
-            groundState.isGround = true;
+            collisionState.hitGround = true;
             return;
         }
 
@@ -169,7 +167,7 @@ void CollisionSystem::ResolveGroundSnap(Map& map, World& world, int entity)
 {
     Transform& transform = world.GetComponent<Transform>(entity);
     Velocity& velocity = world.GetComponent<Velocity>(entity);
-    GroundState& groundState = world.GetComponent<GroundState>(entity);
+    CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
     Collider& collider = world.GetComponent<Collider>(entity);
 
     // 上昇中・ジャンプ中は吸いつかせない.
@@ -220,7 +218,7 @@ void CollisionSystem::ResolveGroundSnap(Map& map, World& world, int entity)
     {
         transform.y += delta;
         velocity.vy = 0;
-        groundState.isGround = true;
+        collisionState.hitGround = true;
     }
 }
 
@@ -229,6 +227,7 @@ void CollisionSystem::ResolveWallCollision(Map& map, World& world, int entity)
     Transform& transform = world.GetComponent<Transform>(entity);
     Velocity& velocity = world.GetComponent<Velocity>(entity);
     Collider& collider = world.GetComponent<Collider>(entity);
+    CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
     if (velocity.vx == 0) return;
 
@@ -246,6 +245,8 @@ void CollisionSystem::ResolveWallCollision(Map& map, World& world, int entity)
             int tileX = (rightX / TILE_SIZE) * TILE_SIZE;
             transform.x = tileX - collider.width;
             velocity.vx = 0;
+            collisionState.hitRightWall = true;
+            
         }
     }
     else
@@ -259,6 +260,7 @@ void CollisionSystem::ResolveWallCollision(Map& map, World& world, int entity)
             int tileX = (leftX / TILE_SIZE + 1) * TILE_SIZE;
             transform.x = tileX;
             velocity.vx = 0;
+            collisionState.hitLeftWall = true;
         }
     }
 }
@@ -272,15 +274,15 @@ void PlayerMovementSystem::Update(Map& map, World& world)
         Velocity& velocity = world.GetComponent<Velocity>(entity);
         Transform& transform = world.GetComponent<Transform>(entity);
         PlayerInput& playerInput = world.GetComponent<PlayerInput>(entity);
-        GroundState& groundState = world.GetComponent<GroundState>(entity);
+        CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
         playerMovement.move = playerInput.move;
         playerMovement.canJump = (playerMovement.coyoteTimer > 0 && playerInput.jumpPressed) || 
-                                     (groundState.isGround && playerMovement.jumpBufferTimer > 0);
+                                     (collisionState.hitGround && playerMovement.jumpBufferTimer > 0);
         playerMovement.canWallJump = (playerMovement.coyoteTimer > 0 && playerInput.jumpPressed) ||
                                          (playerMovement.state == PlayerState::Wall && playerMovement.jumpBufferTimer > 0);
 
-        if (groundState.isGround && playerMovement.dashTimer <= 0 && !playerMovement.canDash)
+        if (collisionState.hitGround && playerMovement.dashTimer <= 0 && !playerMovement.canDash)
         {
             playerMovement.state = PlayerState::Idle;
         }
@@ -291,16 +293,16 @@ void PlayerMovementSystem::Update(Map& map, World& world)
             if (playerMovement.move < 0) playerMovement.facing = Facing::Left;
             if (playerMovement.move > 0) playerMovement.facing = Facing::Right;
 
-            if (groundState.isGround && (playerMovement.state == PlayerState::Fall || playerMovement.move == 0))
+            if (collisionState.hitGround && (playerMovement.state == PlayerState::Fall || playerMovement.move == 0))
             {
                 playerMovement.state = PlayerState::Idle;
             }
 
-            if (groundState.isGround && playerMovement.move != 0) {
+            if (collisionState.hitGround && playerMovement.move != 0) {
                 playerMovement.state = PlayerState::Run;
             }
 
-            if (groundState.isGround && playerMovement.canDash && playerInput.dashPressed)
+            if (collisionState.hitGround && playerMovement.canDash && playerInput.dashPressed)
             {
                 playerMovement.dashTimer = DASH_DURATION;
                 playerMovement.canDash = false;
@@ -308,7 +310,7 @@ void PlayerMovementSystem::Update(Map& map, World& world)
             }
         }
 
-        if (playerMovement.dashTimer <= 0 && groundState.isGround && (!playerInput.jumpPressed))
+        if (playerMovement.dashTimer <= 0 && collisionState.hitGround && (!playerInput.jumpPressed))
         {
             playerMovement.canDash = true;
         }
@@ -323,7 +325,7 @@ void PlayerMovementSystem::Update(Map& map, World& world)
             playerMovement.state = PlayerState::Jump;
         }
 
-        if (!groundState.isGround && playerMovement.canWallJump)
+        if (!collisionState.hitGround && playerMovement.canWallJump)
         {
             playerMovement.canWallJump = false;
             playerMovement.coyoteTimer = 0;
@@ -341,7 +343,7 @@ void PlayerMovementSystem::Update(Map& map, World& world)
             playerMovement.state = PlayerState::Fall;
         }
 
-        if (!groundState.isGround && velocity.vy > 0)
+        if (!collisionState.hitGround && velocity.vy > 0)
         {
             if (IsTouchingWall(map, playerMovement.move, entity, world))
             {
@@ -422,9 +424,9 @@ bool PlayerMovementSystem::IsTouchingWall(Map& map, int dir,int entity, World& w
 void isGroundSystem::isGround(Map& map, World& world)
 {
 
-    auto& groundStates = world.GetPool<GroundState>().data;
+    auto& collisionStates = world.GetPool<CollisionState>().data;
 
-    for (auto& [entity, groundState] : groundStates)
+    for (auto& [entity, collisionState] : collisionStates)
     {
         Transform& transform = world.GetComponent<Transform>(entity);
 
@@ -442,16 +444,16 @@ void isGroundSystem::isGround(Map& map, World& world)
         //左右の足が地面のyより高いか低いかの判定.
         if (gL > 0 && gL <= footY)
         {
-            groundState.isGround = true;
+            collisionState.hitGround = true;
             return;
         }
         if (gR > 0 && gR <= footY)
         {
-            groundState.isGround = true;
+            collisionState.hitGround = true;
             return;
         }
 
-        groundState.isGround = false;
+        collisionState.hitGround = false;
         return;
     }
 }
@@ -464,7 +466,7 @@ void PlayerTimerSystem::Update(World& world)
     {
         Transform& transform = world.GetComponent<Transform>(entity);
         PlayerInput& playerInput = world.GetComponent<PlayerInput>(entity);
-        GroundState& groundState = world.GetComponent<GroundState>(entity);
+        CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
         if (playerInput.jumpPressed)
         {
@@ -475,7 +477,7 @@ void PlayerTimerSystem::Update(World& world)
             playerMovement.jumpBufferTimer--;
         }
 
-        if (groundState.isGround)
+        if (collisionState.hitGround)
         {
             playerMovement.coyoteTimer = COYOTE_TIME;
         }
@@ -499,11 +501,11 @@ void RenderSystem::Update(World& world, Camera& camera)
         if (!world.HasComponent<Velocity>(entity))
             continue;
 
-        if (!world.HasComponent<GroundState>(entity))
+        if (!world.HasComponent<CollisionState>(entity))
             continue;
         Velocity& velocity = world.GetComponent<Velocity>(entity);
         PlayerMovement& playerMovement = world.GetComponent<PlayerMovement>(entity);
-        GroundState& groundState = world.GetComponent<GroundState>(entity);
+        CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
         float Ex = camera.WorldToScreenX(transform.x);
         float Ey = camera.WorldToScreenY(transform.y);
@@ -516,7 +518,7 @@ void RenderSystem::Update(World& world, Camera& camera)
         if (playerMovement.state == PlayerState::Wall)DrawString(20, 40, "wall", GetColor(255, 255, 255));
         if (playerMovement.canDash)DrawString(20, 60, "dtrue", GetColor(255, 255, 255));
         else DrawString(20, 60, "dfalse", GetColor(255, 255, 255));
-        if (groundState.isGround)DrawString(20, 100, "g,true", GetColor(255, 255, 255));
+        if (collisionState.hitGround)DrawString(20, 100, "g,true", GetColor(255, 255, 255));
         else DrawString(20, 100, "g,false", GetColor(255, 255, 255));
         if (playerMovement.canJump)DrawString(20, 120, "true", GetColor(255, 255, 255));
         else DrawString(20, 120, "false", GetColor(255, 255, 255));
@@ -563,13 +565,16 @@ void RenderSystem::Update(World& world, Camera& camera)
 
     for (auto& [entity, enemy] : enemies)
     {
-        Transform& transform =
-            world.GetComponent<Transform>(entity);
+        Transform& transform = world.GetComponent<Transform>(entity);
+        CollisionState& collisionState = world.GetComponent<CollisionState>(entity);
 
         float x = camera.WorldToScreenX(transform.x);
         float y = camera.WorldToScreenY(transform.y);
 
         DrawFormatString(x, y - PLAYER_HEIGHT, GetColor(255, 255, 255), "%d", enemy.hp);
+        DrawFormatString(x, y - PLAYER_HEIGHT * 2, GetColor(255, 255, 255), "%d", enemy.direction);
+        if (collisionState.hitLeftWall || collisionState.hitRightWall)DrawString(x + 10, y - PLAYER_HEIGHT, "true", GetColor(255, 255, 255));
+        else DrawString(x + 10, y - PLAYER_HEIGHT, "false", GetColor(255, 255, 255));
         DrawBox(
             static_cast<int>(x),
             static_cast<int>(y),
@@ -756,17 +761,30 @@ Entity EnemySystem::SpawnEnemy(World& world, float x, float y)
 
     world.AddComponent(
         enemyEntity,
-        Enemy{
+        Health{
             3,
-            3,
-            0,
-            EnemyState::Idle
+            3
         }
     );
 
     world.AddComponent(
         enemyEntity,
-        GroundState{ false }
+        Enemy{
+            0,
+            EnemyState::Idle,
+            -1,
+            1.5f
+        }
+    );
+
+    world.AddComponent(
+        enemyEntity,
+        CollisionState{
+            false,
+            false,
+            false,
+            false
+        }
     );
 
     return enemyEntity;
@@ -777,19 +795,20 @@ void EnemySystem::Update(Map& map, World& world)
     auto& enemies = world.GetPool<Enemy>().data;
 
     std::vector<Entity> destroyList;
+    bool enemyspown = false;
 
     for (auto& [enemyEntity, enemy] : enemies)
     {
         if (enemy.state == EnemyState::Damage)
         {
-            enemy.state = EnemyState::Idle;
+            enemy.state = EnemyState::Move;
             enemy.hp -= enemy.hitDamage;
             enemy.hitDamage = 0;
         }
 
         if (enemy.hp <= 0) {
             enemy.state = EnemyState::Dead;
-            SpawnEnemy(world, 300, 100);
+            enemyspown = true;
             destroyList.push_back(enemyEntity);
         }
 
@@ -799,15 +818,62 @@ void EnemySystem::Update(Map& map, World& world)
             continue;
         }
 
-        Transform& transform = world.GetComponent<Transform>(enemyEntity);
-        Velocity& velocity = world.GetComponent<Velocity>(enemyEntity);
-
-        velocity.vx = enemy.moveSpeed * enemy.direction;
-
     }
 
     for (Entity entity : destroyList)
     {
         world.DestroyEntity(entity);
     }
+
+    if (enemyspown) {
+        SpawnEnemy(world, 300, 100);
+    }
+
+}
+
+void EnemyAiSystem::Update(Map& map, World& world)
+{
+    auto& enemies = world.GetPool<Enemy>().data;
+
+    for (auto& [entity, enemy] : enemies)
+    {
+        Transform& transform = world.GetComponent<Transform>(entity);
+        Collider& collider = world.GetComponent<Collider>(entity);
+
+        if (enemy.state == EnemyState::Idle)enemy.state = EnemyState::Move;
+        if (enemy.state != EnemyState::Move)continue;
+
+
+        auto& velocity = world.GetComponent<Velocity>(entity);
+
+        // 壁に当たっていたら反転
+        auto& collisionState = world.GetComponent<CollisionState>(entity);
+
+        if (collisionState.hitRightWall || collisionState.hitLeftWall)
+        {
+            enemy.direction *= -1;
+        }
+        else if (collisionState.hitGround)
+        {
+            int frontX;
+            if (enemy.direction > 0)
+                frontX = transform.x + collider.width + 1;
+            else
+                frontX = transform.x - 1;
+
+            int footY = transform.y + collider.height;
+
+            // 前方の足元に地面があるか
+            if (map.GetGroundY(frontX, footY + 2) < 0)
+            {
+                enemy.direction *= -1;
+            }
+
+        }
+
+        // 移動方向を速度に反映
+        velocity.vx = enemy.direction * enemy.moveSpeed;
+
+    }
+
 }

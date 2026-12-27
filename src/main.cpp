@@ -34,6 +34,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
     BulletSystem bulletSystem;
     EnemySystem enemySystem;
     enemySystem.SpawnEnemy(world, 300, 100);
+    EnemyAiSystem enemyAiSystem;
 
     // ==============================
     // メインループ
@@ -54,6 +55,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
         // GetHitKeyStateAll などをここに置く予定
         Input::Update();
         playerInputSystem.Update(world);
+        enemyAiSystem.Update(map, world);
         movementSystem.Update(world);
 
         // --------------------------
@@ -69,6 +71,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int){
         playerTimerSystem.Update(world);
         playerMovementSystem.Update(map, world);
         enemySystem.Update(map, world);
+        
         playerAttackSystem.Update(world);
         bulletSystem.Update(map, world);
         

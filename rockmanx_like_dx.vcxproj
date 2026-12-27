@@ -148,6 +148,7 @@
     <None Include="data\maps\stage01.csv" />
     <None Include="docs\design.md" />
     <None Include="docs\git.md" />
+    <None Include="docs\txt.md" />
     <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>

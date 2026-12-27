@@ -16,7 +16,12 @@ Player::Player(World& world)
 
     world.AddComponent(
         entity,
-        GroundState{}
+        CollisionState{
+            false,
+            false,
+            false,
+            false
+        }
     );
 
     world.AddComponent(
@@ -55,6 +60,15 @@ Player::Player(World& world)
             0,
             false,
             false,
+            false,
+            false,
+            false
+        }
+    );
+
+    world.AddComponent(
+        entity,
+        CollisionState{
             false,
             false,
             false
